@@ -1,0 +1,8 @@
+{
+  "name": "1m-planner",
+  "private": true,
+  "scripts": {
+    "test": "node tests/rules.js && node tests/screens.js 0 && node tests/screens.js 1 && node tests/screens.js 2 && node tests/screens.js 3"
+  },
+  "devDependencies": { "adhan": "^4.4.6", "playwright": "1.63.0" }
+}

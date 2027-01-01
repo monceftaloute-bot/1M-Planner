@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Daily planner</title>
+<meta name="claude:search" content="A dark daily planner app. A 24-hour colour ring shows the current block with a countdown and what comes next; a vertical timeline shows the day around prayer times, training, meals and work; a task list takes estimated hours and builds the schedule, hardest first. A gym tab logs sets and weights, and a week tab charts work, sleep, training, finished videos and where time was lost. Also called a day planner, time-blocking app or schedule builder.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#17141d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<style>
+:root{--bg:#17141d;--card:#231f2c;--up:#322c3e;--ink:#f6f2fb;--dim:#b3aac2;
+--work:#5c9dff;--gym:#ff6f4e;--pray:#37d399;--food:#ffcb45;--rest:#8d859c;--sleep:#7c68d9;--bad:#ff8fa3}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);color-scheme:dark;font:600 16px/1.35 ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow:hidden;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+button,input{font:inherit;color:inherit}
+button{border:0;background:var(--up);border-radius:18px;min-height:48px;padding:0 16px;cursor:pointer;touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:active{filter:brightness(1.25)}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+h1,h2,p{margin:0}h2{font-size:17px}
+.work{--c:var(--work)}.gym{--c:var(--gym)}.pray{--c:var(--pray)}.food{--c:var(--food)}.rest{--c:var(--rest)}.sleep{--c:var(--sleep)}
+header{display:flex;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) 6px calc(16px + env(safe-area-inset-left,0px))}
+header h1{font-size:24px;line-height:1.1}
+.round{width:48px;padding:0;border-radius:50%}
+main{flex:1;overflow:hidden;display:flex}
+main>section{display:none;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:8px 16px 84px}
+body[data-v=now] #now,body[data-v=day] #day,body[data-v=tasks] #tasks,body[data-v=gym] #gym,body[data-v=week] #week{display:block}
+nav{display:flex;gap:6px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:var(--card)}
+nav button{flex:1;flex-direction:column;gap:2px;font-size:13px;background:none;min-height:56px;color:var(--dim)}
+nav button[aria-current=true]{background:var(--up);color:var(--ink)}
+.col{max-width:480px;margin:auto;display:grid;gap:12px}
+/* ring */
+.dial{position:relative;width:min(100%,46vh,400px);min-width:270px;aspect-ratio:1;margin:auto}
+.dial>svg{width:100%;height:100%;display:block;overflow:visible}
+.mid{position:absolute;inset:19%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--c)}
+.mid svg.i{width:32px;height:32px}
+.mid b{font-size:18px;line-height:1.15;color:var(--ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.mid strong{font-size:clamp(38px,12vw,52px);line-height:1.1;font-weight:800}
+.mid span{color:var(--dim);font-size:15px}
+.acts{display:flex;gap:10px}.acts button{flex:1 1 auto;min-height:60px;font-size:17px;padding:0 12px;white-space:nowrap}
+.acts .main{flex:3 1 auto;background:var(--c);color:#17141d;font-weight:800}
+.acts .main.on{background:var(--up);color:var(--c)}
+.row{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:18px;padding:12px 14px}
+.row>div{flex:1}.row small,.dim{color:var(--dim);font-size:14px}
+.ic{width:44px;height:44px;border-radius:14px;background:var(--c);color:#17141d;display:grid;place-items:center;flex:none}
+.bar{height:16px;border-radius:8px;background:var(--up);position:relative;overflow:hidden;margin-top:8px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--work);border-radius:8px}
+.bar i.p{opacity:.35}
+.split{display:flex;justify-content:space-between;align-items:baseline}
+/* timeline */
+.b{display:flex;gap:10px;margin-bottom:4px;position:relative}
+.b time{width:46px;font-size:14px;color:var(--dim);padding-top:2px;flex:none}
+.b .box{flex:1;display:flex;align-items:stretch;background:color-mix(in srgb,var(--c) 26%,var(--bg));border-radius:14px;overflow:hidden;position:relative}
+.b.now .box{background:var(--c);color:#17141d}
+.b .open{flex:1;background:none;border-radius:14px;justify-content:flex-start;text-align:start;padding:6px 12px;min-height:44px;font-size:16px;align-items:center}
+.b .open svg{color:var(--c)}.b.now .open svg{color:inherit}
+.b .open em{font-style:normal;font-size:14px;opacity:.8;margin-inline-start:auto;white-space:nowrap}
+.b .open span{overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.b.past:not(.done) .box{opacity:.6}
+.ck{width:52px;padding:0;background:none;border-radius:0;min-height:44px;flex:none}
+.ck::before{content:"";width:26px;height:26px;border-radius:50%;border:3px solid currentColor;opacity:.75}
+.done .ck::before{display:none}.ck svg{display:none}.done .ck svg{display:block;width:30px;height:30px;stroke-width:3.5;color:var(--c)}.done.now .ck svg{color:inherit}
+.line{position:absolute;left:46px;width:20px;height:3px;background:#fff;border-radius:2px;z-index:2;pointer-events:none;box-shadow:0 0 0 2px var(--bg)}
+.line::before{content:"";position:absolute;left:-5px;top:-5px;width:13px;height:13px;border-radius:50%;background:#fff}
+.warn{background:color-mix(in srgb,var(--bad) 22%,var(--bg));border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:8px}
+/* tasks */
+.adds{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.adds button{flex-direction:column;min-height:80px;padding:4px;font-size:14px;gap:4px;background:var(--work);color:#17141d;font-weight:800}
+.adds svg{width:28px;height:28px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--card);border-radius:18px;padding:4px}
+.seg button{background:none;color:var(--dim)}.seg button[aria-pressed=true]{background:var(--up);color:var(--ink)}
+.t{background:var(--card);border-radius:18px;padding:12px}
+.t .top,.t .bot{display:flex;align-items:center;gap:8px}.t .bot{margin-top:8px;justify-content:space-between}
+.t input{flex:1;background:none;border:0;border-bottom:2px solid var(--up);border-radius:0;min-height:44px;padding:0 2px;font-size:17px}
+.t.fin{opacity:.55}.t.fin input{text-decoration:line-through}
+.step{display:flex;align-items:center;gap:4px}.step button{width:48px;padding:0;font-size:24px}.step b{min-width:62px;text-align:center;font-size:18px}
+.hard{gap:4px;align-items:flex-end;padding:0 14px;height:48px;padding-bottom:13px}
+.hard i{width:8px;border-radius:3px;background:var(--dim);opacity:.35}.hard i:nth-child(1){height:10px}.hard i:nth-child(2){height:16px}.hard i:nth-child(3){height:22px}.hard i.on{background:var(--work);opacity:1}
+.cta{width:100%;min-height:64px;font-size:20px;font-weight:800;background:var(--ink);color:#17141d}
+.empty{text-align:center;color:var(--dim);padding:22px 0}
+/* gym */
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button[aria-pressed=true]{background:var(--gym);color:#17141d;font-weight:800}
+.ex{background:var(--card);border-radius:18px;padding:12px 14px;display:grid;gap:10px}
+.ex .split{align-items:center;gap:10px}.ex h2{flex:1;overflow-wrap:anywhere}.ex .sp{width:84px;height:30px;flex:none;overflow:visible}
+.ex .step input{width:74px;text-align:center;background:var(--up);border:0;border-radius:12px;min-height:48px;font-size:19px}
+.sets{display:flex;flex-wrap:wrap;gap:8px}.sets button{width:52px;min-height:52px;padding:0;border-radius:50%;background:none;border:3px solid var(--up);color:var(--dim);font-size:19px}
+.sets button.on{background:var(--gym);border-color:var(--gym);color:#17141d;font-weight:800}
+.ex .nm{flex:1;background:none;border:0;border-bottom:2px solid var(--up);min-height:44px;font-size:17px}
+/* week */
+.card{background:var(--card);border-radius:20px;padding:14px}.card .split b{font-size:28px;font-weight:800;line-height:1.1}.card .split h2{color:var(--dim)}
+.cols{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin-top:10px}
+.cols button{background:none;border-radius:12px;padding:0;min-height:0;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.cols .pl{position:relative;width:100%;height:120px;border-bottom:2px solid var(--up);display:block}
+.cols .pl i{position:absolute;bottom:0;left:50%;width:22px;margin-left:-11px;background:var(--c);border-radius:4px 4px 0 0}
+.cols .pl u{position:absolute;left:0;right:0;border-top:2px dashed var(--dim);opacity:.6}
+.cols .pl em{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-style:normal}
+.cols .dot{width:34px;height:34px;border-radius:50%;border:3px solid var(--up);display:grid;place-items:center}.cols .dot.on{background:var(--gym);border-color:var(--gym);color:#17141d}.cols .dot svg{width:20px;height:20px}
+.cols .td{color:var(--ink);font-weight:800}
+.vids{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:12px 0}.vids span{aspect-ratio:4/3;border-radius:10px;background:var(--up);display:grid;place-items:center;color:var(--dim)}.vids .on{background:var(--work);color:#17141d}
+.leak{margin-top:12px}.leak .bar i{background:var(--bad)}
+.heat{display:grid;grid-template-columns:28px repeat(7,minmax(0,1fr));gap:3px;margin-top:14px;font-size:13px;text-align:center;align-items:center;color:var(--dim)}
+.heat span{height:38px;border-radius:8px;display:grid;place-items:center;color:var(--ink);background:var(--up)}.heat span.no{background:none}.heat svg{width:20px;height:20px}
+.tip{font-size:19px;line-height:1.3;margin-top:12px}
+.two{display:grid;gap:12px}
+/* sheets */
+dialog{border:0;padding:20px 16px calc(20px + env(safe-area-inset-bottom,0px));background:var(--card);color:inherit;border-radius:26px 26px 0 0;width:100%;max-width:520px;margin:auto auto 0;max-height:88%;overflow-y:auto}
+dialog::backdrop{background:#000a}
+dialog .g{display:grid;gap:10px}dialog .hd{display:flex;align-items:center;gap:12px;margin-bottom:14px}dialog .hd h2{flex:1;font-size:21px;overflow-wrap:anywhere}
+.pr{display:flex;align-items:center;gap:8px}.pr>span{flex:1;color:var(--pray)}.pr>b{font-size:19px}.pr small{width:36px;color:var(--dim);font-size:13px}
+.pr button{width:44px;min-height:44px;padding:0;font-size:22px}
+label.f{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px}
+input[type=time]{background:var(--up);border:0;border-radius:12px;min-height:44px;padding:0 12px;min-width:112px}
+textarea{width:100%;height:84px;background:var(--up);border:0;border-radius:12px;color:inherit;font:14px/1.4 ui-monospace,monospace;padding:10px;font-size:16px}
+hr{border:0;border-top:2px solid var(--up);margin:8px 0;width:100%}
+.big{font-size:38px;font-weight:800;line-height:1.1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + env(safe-area-inset-bottom,0px));background:var(--ink);color:#17141d;border-radius:18px;padding:6px 8px 6px 18px;display:none;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 32px);z-index:9;min-height:52px;pointer-events:none}
+#toast button{pointer-events:auto;background:#17141d;color:var(--ink);min-height:44px}
+@media(min-width:1000px){
+ body{display:grid;grid-template:auto minmax(0,1fr)/92px minmax(0,1fr)}header{grid-column:2}nav{grid-area:1/1/3/2;flex-direction:column;justify-content:flex-start;padding:16px 10px}nav button{flex:none;min-height:68px}nav .sm{display:none}
+ main{gap:12px;padding:0 12px 20px;grid-column:2}main>section{padding:8px 8px 20px}
+ body:not([data-v=gym],[data-v=week]) :is(#now,#day,#tasks){display:block}
+ #gym .col,#week .col{max-width:1060px}#gym .list,#week .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#gym .list{align-items:start}
+ #day{flex:1.15}.col{max-width:520px}#toast{bottom:28px}.b .box{min-height:36px}
+ dialog{margin:auto;border-radius:26px}
+}
+@media(prefers-reduced-motion:no-preference){.stale{animation:pl 1.6s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px #f6f2fb33}}}
+</style>
+</head>
+<body data-v="now">
+<header><h1 id="date"></h1><button class="round" data-a="settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></header>
+<main><section id="now" aria-label="Now"></section><section id="day" aria-label="Day"></section><section id="tasks" aria-label="Tasks"></section><section id="gym" aria-label="Gym"></section><section id="week" aria-label="Week"></section></main>
+<nav id="nav"></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script>
+'use strict';
+/* ---------- basics ---------- */
+const $=i=>document.getElementById(i), KEY='dayplanner.v1';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Math.random().toString(36).slice(2,10);
+const P2=n=>String(n).padStart(2,'0');
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return P2(Math.floor(m/60))+':'+P2(m%60)};
+const toM=s=>{const[a,b]=s.split(':');return a*60+ +b};
+const dur=m=>{const h=Math.floor(m/60),r=Math.round(m%60);return h?(r?`${h}h${P2(r)}`:`${h}h`):`${r}m`};
+const PATH={work:'M4 5h16v11H4zM9 20h6M12 16v4M10.5 8v5l4-2.5z',gym:'M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12',pray:'M3 20h14M5 20v-7a5 5 0 0 1 10 0v7M10 8V5M20 20V8l-1-2-1 2v12M9 20v-4h2v4',food:'M7 3v7a2.5 2.5 0 0 1-5 0V3M4.5 3v18M18 3c-3 2-4 6-4 10h4zM18 3v18',rest:'M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM17 10h2a2 2 0 0 1 0 5h-2M8 3v3M12 3v3',week:'M5 20v-7M12 20V5M19 20v-10',pen:'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3',left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',play:'M8 5v14l11-7z',eve:'M12 9V3M5 13l-1.500-1.500M19 13l1.500-1.500M7 19a5 5 0 0 1 10 0M2 19h20M9.500 6.500 12 9l2.500-2.500',sleep:'M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.500 10.500z',
+edit:'M20 4 8.100 15.900M14.500 14.500 20 20M8.100 8.100 12 12M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',script:'M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h5',thumb:'M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6M16 9h.01',find:'M17 11a6 6 0 1 1-12 0 6 6 0 0 1 12 0zM20 20l-4.500-4.500',
+ring:'M12 3a9 9 0 1 0 9 9M12 7v5l3 2',list:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',noon:'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM12 3v2M12 19v2M3 12h2M19 12h2M5.600 5.600 7 7M17 17l1.400 1.400M18.400 5.600 17 7M7 17l-1.400 1.400',day:'M5 4v16M9 5h11v4H9zM9 12h11v7H9z',redo:'M20 11a8 8 0 1 0-2 6M20 5v6h-6',ok:'M5 13l5 5L20 7',sun:'M12 4V2M5 7 3.500 5.500M19 7l1.500-1.500M2 14h2M20 14h2M7 14a5 5 0 0 1 10 0M2 19h20',x:'M6 6l12 12M18 6 6 18'};
+const ic=k=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATH[k]||PATH.work}"/></svg>`;
+const TYPES={edit:['Editing',120,3],script:['Script',60,2],thumb:['Thumbnail',60,2],find:['Research',60,1]};
+const PR=['fajr','dhuhr','asr','maghrib','isha'];
+const PN={fajr:'Fajr',dhuhr:'Dhuhr',asr:'Asr',maghrib:'Maghrib',isha:'Isha',jumua:"Jumu'ah"};
+
+/* ---------- clock: always Morocco time ---------- */
+const GMT_SINCE=Date.UTC(2026,8,20,1); // Morocco returned to GMT+0
+function zoneOffset(tz,d){ // minutes, from this device's own time zone data
+  const p=Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric'}).formatToParts(d).map(x=>[x.type,+x.value]));
+  return Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-Math.floor(d/6e4)*6e4)/6e4);
+}
+function offset(d=new Date()){
+  if(S.set.tz!==null)return S.set.tz;
+  if(+d>=GMT_SINCE)return 0;
+  try{return zoneOffset('Africa/Casablanca',d)}catch{return 0}
+}
+const local=()=>{const d=new Date();return new Date(+d+offset(d)*6e4)}; // read with getUTC*
+const nowS=()=>{const d=local();return d.getUTCHours()*3600+d.getUTCMinutes()*60+d.getUTCSeconds()};
+const nowM=()=>Math.floor(nowS()/60);
+const today=()=>local().toISOString().slice(0,10);
+const dow=k=>new Date(k+'T00:00Z').getUTCDay();
+
+/* ---------- prayer times, calculated on the device ---------- */
+// Morocco: Fajr 19 deg, Isha 17 deg, Asr shadow x1, +5 min on Dhuhr and Maghrib
+function sunTimes(key,off,lat=33.5731,lng=-7.5898){
+  const r=Math.PI/180,n=Date.parse(key+'T00:00Z')/864e5+2440587.5;
+  const sun=t=>{const D=n+t/24-2451545,g=(357.529+.98560028*D)*r,q=280.459+.98564736*D,L=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r,e=(23.439-3.6e-7*D)*r;
+    let ra=Math.atan2(Math.cos(e)*Math.sin(L),Math.cos(L))/r/15,eq=q/15-ra;eq-=24*Math.round(eq/24);
+    return{d:Math.asin(Math.sin(e)*Math.sin(L)),eq}};
+  const noon=t=>12-sun(t).eq-lng/15;
+  const at=(alt,t,dir)=>{for(let i=0;i<3;i++){const d=sun(t).d,c=(Math.sin(alt*r)-Math.sin(lat*r)*Math.sin(d))/(Math.cos(lat*r)*Math.cos(d));t=noon(t)+dir*Math.acos(c)/r/15}return t};
+  const asrAlt=Math.atan(1/(1+Math.tan(Math.abs(lat*r-sun(15).d))))/r;
+  const m=(h,add=0)=>Math.round(h*60+off+add);
+  return{fajr:m(at(-19,5,-1)),sunrise:m(at(-.833,7,-1)),dhuhr:m(noon(12),5),asr:m(at(asrAlt,15,1)),maghrib:m(at(-.833,18,1),5),isha:m(at(-17,19,1))};
+}
+function prayers(key){
+  const t=sunTimes(key,offset(new Date(key+'T12:00Z')));
+  for(const p of PR)t[p]+=S.set.adj[p];
+  t.friday=dow(key)===5; if(t.friday&&S.set.jumua)t.dhuhr=toM(S.set.jumua);
+  return t;
+}
+
+/* ---------- saved data ---------- */
+const BASE=()=>({v:1,set:{wake:360,bed:1350,early:false,tz:null,jumua:'',adj:{fajr:0,dhuhr:0,asr:0,maghrib:0,isha:0}},gym:[],days:{}});
+let S=BASE(),undo=null,stale=false,saveOK=true;
+function clean(o){ // accept only well-formed data, from storage or a backup
+  if(!o||o.v!==1||typeof o.days!=='object'||!o.days)throw Error('bad');
+  const b=BASE(),n=(x,d,lo=0,hi=1440)=>Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):d,s=o.set||{};
+  b.set.wake=n(s.wake,360,180,720);b.set.bed=n(s.bed,1350,1080,1440);b.set.tz=[0,60].includes(s.tz)?s.tz:null;
+  b.set.jumua=/^\d\d:\d\d$/.test(s.jumua)?s.jumua:'';for(const p of PR)b.set.adj[p]=n(s.adj?.[p],0,-90,90);
+  const str=x=>String(x??'').slice(0,200),opt=(x,lo,hi)=>Number.isFinite(x)?n(x,null,lo,hi):undefined,ID=/^[a-z0-9]{1,20}$/;
+  b.set.early=!!s.early;
+  if(Array.isArray(o.gym))b.gym=o.gym.map(w=>({id:str(w.id),name:str(w.name),ex:(Array.isArray(w.ex)?w.ex:[]).map(x=>({id:str(x.id),name:str(x.name),sets:n(x.sets,3,1,10),reps:n(x.reps,10,1,100),kg:n(x.kg,0,0,999)})).filter(x=>ID.test(x.id))})).filter(w=>ID.test(w.id));
+  for(const[k,d]of Object.entries(o.days)){
+    if(!/^\d{4}-\d\d-\d\d$/.test(k)||!Array.isArray(d?.blocks)||!Array.isArray(d.tasks))continue;
+    b.days[k]={wake:n(d.wake,360),up:!!d.up,deadline:!!d.deadline,did:{},skip:{},miss:Array.isArray(d.miss)?d.miss.map(str):[],
+      tasks:d.tasks.map(t=>({id:str(t.id),type:Object.hasOwn(TYPES,t.type)?t.type:'edit',name:str(t.name),est:n(t.est,60),hard:n(t.hard,2,1,3),fin:!!t.fin,over:n(t.over,0)})),
+      blocks:d.blocks.filter(x=>['work','gym','pray','food','rest','sleep'].includes(x.c)).map(x=>({id:str(x.id),c:x.c,k:str(x.k),t:x.t?str(x.t):undefined,s:n(x.s,0),e:n(x.e,0),done:!!x.done}))};
+    const y=b.days[k];y.woke=opt(d.woke??(d.up?d.wake:undefined),0,1440);y.bed=opt(d.bed,720,2160);y.videos=n(d.videos,0,0,20);
+    if(d.gym&&typeof d.gym==='object'){y.gym={w:str(d.gym.w),sets:{}};for(const[q,x]of Object.entries(d.gym.sets||{}))if(ID.test(q)&&Array.isArray(x?.r))y.gym.sets[q]={kg:n(x.kg,0,0,999),r:x.r.slice(0,10).map(v=>Number.isFinite(v)?n(v,0,0,100):null)}}
+    for(const f of['did','skip'])for(const q in d[f]||{})if(/^[a-z0-9]{1,10}$/.test(q)&&d[f][q])b.days[k][f][q]=true;
+  }
+  return b;
+}
+function load(){try{const r=localStorage.getItem(KEY);if(r)S=clean(JSON.parse(r))}catch{}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveOK=true}catch{saveOK=false}}
+const D=()=>S.days[cur];
+let cur='';
+const credited=(d,id)=>d.blocks.reduce((a,b)=>a+(b.done&&b.c==='work'&&(!id||b.t===id)?b.e-b.s:0),0);
+const target=d=>d.deadline?600:480;
+
+/* ---------- the planner ---------- */
+const MINSLEEP=420,GYM={open:480,close:1320,want:570,len:135};
+const shift=(k,n)=>new Date(Date.parse(k+'T00:00Z')+n*864e5).toISOString().slice(0,10);
+const sunrise=k=>sunTimes(k,offset(new Date(k+'T12:00Z'))).sunrise;
+// with "earlier in summer" on, wake at least 35 min before sunrise
+const wakeFor=k=>S.set.early?Math.min(S.set.wake,Math.floor((sunrise(k)-35)/5)*5):S.set.wake;
+const bedTime=(k=cur)=>Math.min(S.set.bed,1440+wakeFor(shift(k,1))-MINSLEEP,1440);
+// Rebuilds everything from minute `at`; what came before stays as it was.
+function plan(key,at,o={}){
+  const d=S.days[key],T=prayers(key),bed=bedTime(key);d.miss=[];
+  at=Math.max(0,Math.min(1440,at));
+  let past=[],run='';
+  if(o.woke){d.wake=d.woke=at;d.up=true;past=at?[{id:uid(),c:'sleep',k:'sleep',s:0,e:at}]:[]}
+  else for(const b of d.blocks){
+    if(b.s>=at)continue;
+    // a prayer, meal or gym session in progress simply continues
+    if(b.e>at&&(o.hold||!b.done&&['pray','gym','food'].includes(b.c))){at=b.e;run=kindKey(b);past.push(b);break}
+    if(b.e>at){const cut=b.e-at;b.e=at;
+      if(b.c==='work'){
+        if(b.done){const t=d.tasks.find(t=>t.id===b.t);if(t)t.est=Math.max(credited(d,t.id),t.est-cut)}
+        else if(b.e-b.s>=5)b.done=true;else{b.c='rest';b.k='rest';delete b.t}
+      }}
+    past.push(b);
+  }
+  d.blocks=past;
+  const g=new Array(1440).fill(null),free=(s,n)=>{for(let i=s;i<s+n;i++)if(g[i])return false;return true};
+  const put=(s,n,b)=>{b={id:uid(),done:false,...b};for(let i=s;i<Math.min(1440,s+n);i++)g[i]=b};
+  const near=(want,n,lo,hi)=>{let best=-1;for(let t=Math.max(lo,at);t+n<=hi;t++)if(free(t,n)&&(best<0||Math.abs(t-want)<Math.abs(best-want)))best=t;return best};
+  // 1. prayers own their time
+  const late=[];
+  PR.forEach((p,i)=>{
+    const jum=p==='dhuhr'&&T.friday,n=p==='fajr'?20:jum?60:15,b={c:'pray',k:jum?'jumua':p,done:!!d.did[p]};
+    const s=p==='fajr'?Math.max(T.fajr,d.wake):T[p];
+    if(s>=at)put(s,n,b);
+    else if(!b.done&&!past.some(x=>kindKey(x)===p)){const end=p==='fajr'?(o.woke?1440:T.sunrise):p==='isha'?bed:T[PR[i+1]];if(at<end)late.push([n,b])}
+  });
+  for(const[n,b]of late){const s=near(at,n,at,1440);if(s>=0)put(s,n,b)}
+  // 2. sleep
+  for(let i=Math.max(bed,at);i<1440;i++)if(!g[i])g[i]='z';
+  for(let i=at;i<d.wake;i++)if(!g[i])g[i]='z';
+  // 3. gym: closest free slot to 09:30 while it is open
+  let gymEnd=720;const pg=past.findLast(b=>b.c==='gym'&&b.done);
+  if(pg)gymEnd=pg.e;if(run==='gym')gymEnd=at;
+  if(dow(key)!==0&&!d.did.gym&&!d.skip.gym&&run!=='gym'){
+    const s=near(GYM.want,GYM.len,GYM.open,Math.min(GYM.close,bed));
+    if(s>=0){put(s,GYM.len,{c:'gym',k:'gym'});gymEnd=s+GYM.len}else d.miss.push('Gym no longer fits today');
+  }
+  // 4. meals
+  let last=0;
+  [['meal1',45,gymEnd],['meal2',30,1140],['meal3',30,bed-30]].forEach(([k,n,want],i,all)=>{
+    const was=past.find(b=>b.k===k);if(was)last=was.e;
+    if(was||d.did[k]||d.skip[k])return;
+    if(i<2&&at>=all[i+1][2])return; // its time is over
+    const s=near(Math.max(want,i?last+120:0),n,d.wake,bed);
+    if(s>=0){put(s,n,{c:'food',k});last=s+n}
+  });
+  // 5. work hours: normal windows first, then spare time
+  let need=target(d)-credited(d);const runs=[];
+  const take=(lo,hi)=>{for(let i=Math.max(lo,at);i<hi&&need>=15;i++)if(!g[i]){let e=i;while(e<hi&&!g[e]&&e-i<need)e++;if(e-i>=15){for(let q=i;q<e;q++)g[q]='w';runs.push([i,e]);need-=e-i}i=e}};
+  take(d.wake,530);take(840,1260);take(d.wake,Math.min(1320,bed));
+  if(need>=15)d.miss.push(`${dur(need)} of work no longer fits`);
+  // 6. tasks: hardest first
+  const q=d.tasks.filter(t=>!t.fin).map(t=>({t,left:t.est-credited(d,t.id)})).filter(x=>x.left>=5)
+    .sort((a,b)=>(b.t.id===o.first)-(a.t.id===o.first)||b.t.hard-a.t.hard||b.left-a.left);
+  for(let i=at;i<1440;i++)if(g[i]==='w'){
+    let e=i;while(g[e]==='w')e++;
+    while(i<e){const x=q[0];let n=x?Math.min(x.left,e-i):e-i;if(e-i-n<10)n=e-i;
+      put(i,n,{c:'work',k:'work',t:x?.t.id});i+=n;if(x){x.left-=n;if(x.left<10)q.shift()}}
+    i--;
+  }
+  const over=q.reduce((a,x)=>a+x.left,0);
+  if(over>=10)d.miss.push(`${dur(over)} of tasks won't fit today`);
+  // 7. read the minutes back as blocks; the gaps are rest
+  for(let i=at;i<1440;){const v=g[i];let e=i;while(e<1440&&g[e]===v)e++;
+    const b=v&&v!=='z'?{...v,s:i,e}:{id:uid(),c:v?'sleep':'rest',k:v?'sleep':i===d.wake?'wake':g[e]?.c==='gym'?'ready':'rest',s:i,e};
+    const p=d.blocks.at(-1);
+    if(p&&p.c===b.c&&['rest','sleep'].includes(b.c))p.e=b.e;else d.blocks.push(b);
+    i=e;}
+  stale=false;save();
+}
+function ensureDay(){
+  const k=today();if(k===cur&&S.days[k])return false;cur=k;
+  if(!S.days[k]){
+    const old=Object.keys(S.days).filter(x=>x<k).sort().at(-1),od=S.days[old];
+    const tasks=od?od.tasks.filter(t=>!t.fin&&t.est-credited(od,t.id)>=10).map(t=>({...t,id:uid(),over:0,est:t.est-credited(od,t.id)})):[];
+    S.days[k]={wake:wakeFor(k),up:false,deadline:false,did:{},skip:{},miss:[],tasks,blocks:[]};
+    plan(k,0);
+  }
+  return true;
+}
+function change(fn,msg){undo=JSON.stringify(S);fn();save();draw();if(msg)toast(msg,true)}
+const reWake=()=>{const d=D();if(!d.up&&nowM()<Math.max(wakeFor(cur),d.wake))d.wake=wakeFor(cur)};
+const replan=o=>plan(cur,nowM()<D().wake&&!o?.woke?0:nowM(),o);
+
+/* ---------- drawing ---------- */
+const NAME={gym:'Gym',meal1:'Shower + meal 1',meal2:'Meal 2',meal3:'Meal 3',rest:'Rest',ready:'Get ready',wake:'Wake up',sleep:'Sleep'};
+const taskOf=b=>b.t&&D().tasks.find(t=>t.id===b.t);
+const label=b=>{const t=taskOf(b);return t?(t.name||TYPES[t.type][0]):b.c==='work'?(b.s<720?'Deep work':'Work'):PN[b.k]||NAME[b.k]||'Rest'};
+const icon=b=>{const t=taskOf(b);return ic(t?t.type:b.c)};
+const kindKey=b=>b.k==='jumua'?'dhuhr':b.k;
+const at=m=>D().blocks.find(b=>b.s<=m&&m<b.e)||D().blocks.at(-1);
+// the night that is starting now, if it is not logged yet
+const bedKey=()=>{const m=nowM(),k=m<180?shift(cur,-1):m>=bedTime()-90?cur:'';return k&&S.days[k]&&S.days[k].bed===undefined?k:''};
+const tickable=b=>b.c!=='sleep'&&b.c!=='rest';
+
+function ring(){
+  const R=130,pt=(m,r)=>{const a=m/1440*2*Math.PI+Math.PI/2;return[160+r*Math.cos(a),160+r*Math.sin(a)]};
+  const arc=(s,e)=>{const p=pt(s,R),q=pt(e,R);return`M${p}A${R} ${R} 0 ${e-s>720?1:0} 1 ${q}`};
+  const m=nowM(),c=at(m);
+  return`<svg viewBox="0 0 320 320" role="img" aria-label="Your day as a 24 hour ring"><circle cx="160" cy="160" r="${R}" fill="none" stroke="var(--card)" stroke-width="30"/>`+
+  D().blocks.filter(b=>b.c!=='rest').map(b=>`<path d="${arc(b.s+1,Math.max(b.s+2,b.e-1))}" fill="none" stroke="var(--${b.c})" stroke-width="${b===c?40:30}" opacity="${b===c||b.done?1:b.e<=m?.3:.72}"/>`).join('')+
+  [[360,'6'],[720,'12'],[1080,'18'],[0,'24']].map(([h,t])=>{const[x,y]=pt(h,98);return`<text x="${x}" y="${y+5}" text-anchor="middle" font-size="14" fill="var(--dim)">${t}</text>`}).join('')+
+  `<g id="hand"><circle cx="160" cy="${160+R}" r="11" fill="#fff" stroke="var(--bg)" stroke-width="5"/></g></svg>`;
+}
+function workBar(){
+  const d=D(),w=credited(d),p=d.blocks.reduce((a,b)=>a+(b.c==='work'&&(b.done||b.e>nowM())?b.e-b.s:0),0),t=target(d);
+  return`<div class="row work"><span class="ic">${ic('work')}</span><div><div class="split"><b>${dur(w)}</b><small>${dur(p)} planned / ${dur(t)}</small></div><div class="bar"><i class="p" style="width:${Math.min(100,p/t*100)}%"></i><i style="width:${Math.min(100,w/t*100)}%"></i></div></div></div>`;
+}
+let shown='';
+function drawNow(){
+  const d=D(),m=nowM(),b=at(m),i=d.blocks.indexOf(b),n=d.blocks[i+1],prev=d.blocks.slice(0,i).findLast(tickable);shown=b.id;
+  const fresh=!d.up&&!d.blocks.some(x=>x.done)&&m<900&&m>=180;
+  $('now').innerHTML=`<div class="col"><div class="dial">${ring()}<div class="mid ${b.c}">${icon(b)}<b>${esc(label(b))}</b><strong id="cd"></strong><span>until ${hm(b===d.blocks.at(-1)?wakeFor(shift(cur,1)):b.e)}</span></div></div>
+  ${bedKey()?`<div class="acts sleep"><button class="main" data-a="night">${ic('sleep')}Going to sleep</button></div>`:''}
+  ${fresh?`<div class="acts food"><button class="main" data-a="woke">${ic('sun')}I just woke up</button></div>`:''}
+  <div class="acts ${b.c}">${tickable(b)?`<button class="main ${b.done?'on':''}" data-a="tick" data-id="${esc(b.id)}">${ic('ok')}Done</button>`:''}${b.c!=='sleep'&&(b.c!=='work'||b.t)?'<button data-a="more" aria-label="15 more minutes">+15m</button>':''}<button data-a="rebuild">${ic('redo')}Rebuild</button></div>
+  ${prev&&!prev.done?`<div class="row ${prev.c}"><span class="ic">${icon(prev)}</span><div>${esc(label(prev))}<br><small>${hm(prev.s)} – ${hm(prev.e)}</small></div>${prev.t?`<button data-a="still" data-id="${esc(prev.id)}">Still on it</button>`:''}<button class="round" aria-label="Mark ${esc(label(prev))} done" data-a="tick" data-id="${esc(prev.id)}">${ic('ok')}</button></div>`:''}
+  ${n?`<div class="row ${n.c}"><span class="ic">${icon(n)}</span><div><small>Next</small><br>${esc(label(n))}</div><b style="font-size:22px">${hm(n.s)}</b></div>`:''}
+  ${workBar()}${zoneWarn()}${saveOK?'':'<p class="warn">This browser is not saving your data.</p>'}</div>`;
+  tickClock();
+}
+function tickClock(){
+  const s=nowS(),b=at(Math.floor(s/60)),end=b===D().blocks.at(-1)?1440+wakeFor(shift(cur,1)):b.e;
+  const l=Math.max(0,end*60-s),h=Math.floor(l/3600),el=$('cd');
+  if(el)el.textContent=(h?h+':'+P2(Math.floor(l/60)%60):Math.floor(l/60))+':'+P2(l%60);
+  $('hand')?.setAttribute('transform',`rotate(${s/86400*360} 160 160)`);
+  const ln=$('line'),box=ln?.parentElement;if(box){const c=D().blocks.find(x=>x.id===box.dataset.b);if(c)ln.style.top=Math.min(100,(s/60-c.s)/(c.e-c.s)*100)+'%'}
+  const ck=$('clock');if(ck)ck.textContent=hm(Math.floor(s/60));
+  return b;
+}
+function drawDay(){
+  const d=D(),m=nowM(),c=at(m),T=prayers(cur),w=[...d.miss];
+  if(T.sunrise<=wakeFor(cur))w.push(`Sunrise is ${hm(T.sunrise)}, before your ${hm(wakeFor(cur))} wake-up. Turn on "Earlier for Fajr" in Settings`);
+  $('day').innerHTML=`<div class="col" style="gap:0">${w.map(x=>`<p class="warn">${esc(x)}</p>`).join('')}`+d.blocks.map(b=>{
+    const n=b.e-b.s,h=b.c==='sleep'?48:Math.max(44,Math.min(190,n*1.05)),can=tickable(b)&&b.s<=m;
+    return`<div class="b ${b.c} ${b===c?'now':''} ${b.e<=m?'past':''} ${b.done?'done':''}" data-b="${esc(b.id)}"><time>${hm(b.s)}</time><div class="box" style="min-height:${h}px"><button class="open" data-a="block" data-id="${esc(b.id)}">${icon(b)}<span>${esc(label(b))}</span><em>${dur(n)}</em></button>${can?`<button class="ck" aria-label="Mark ${esc(label(b))} done" aria-pressed="${b.done}" data-a="tick" data-id="${esc(b.id)}">${ic('ok')}</button>`:''}</div>${b===c?'<div class="line" id="line"></div>':''}</div>`}).join('')+'</div>';
+  tickClock();
+}
+function drawTasks(){
+  const d=D(),sum=d.tasks.reduce((a,t)=>a+(t.fin?0:Math.max(0,t.est-credited(d,t.id))),0);
+  $('tasks').innerHTML=`<div class="col"><div class="adds">${Object.entries(TYPES).map(([k,t])=>`<button data-a="add" data-id="${k}">${ic(k)}${t[0]}</button>`).join('')}</div>
+  <div class="seg"><button data-a="dl" data-id="0" aria-pressed="${!d.deadline}">Normal 8h</button><button data-a="dl" data-id="1" aria-pressed="${d.deadline}">Deadline 10h</button></div>
+  ${d.tasks.map(t=>`<div class="t ${t.fin?'fin':''}"><div class="top work">${ic(t.type)}<input id="n-${esc(t.id)}" data-n="${esc(t.id)}" value="${esc(t.name)}" placeholder="${TYPES[t.type][0]}" aria-label="Task name" autocomplete="off" maxlength="80"><button class="round" aria-label="Task finished" aria-pressed="${t.fin}" data-a="fin" data-id="${esc(t.id)}">${ic('ok')}</button></div>
+  ${t.fin?'':`<div class="bot"><div class="step"><button aria-label="Less time" data-a="less" data-id="${esc(t.id)}">−</button><b>${dur(t.est)}</b><button aria-label="More time" data-a="plus" data-id="${esc(t.id)}">+</button></div><button class="hard" aria-label="Difficulty ${t.hard} of 3" data-a="hard" data-id="${esc(t.id)}">${[1,2,3].map(i=>`<i class="${i<=t.hard?'on':''}"></i>`).join('')}</button><button class="round" aria-label="Delete task" data-a="del" data-id="${esc(t.id)}">${ic('x')}</button></div>`}</div>`).join('')||'<p class="empty">Tap a button to add a task</p>'}
+  ${sum?`<div class="split"><b>${dur(sum)} to do</b><span class="dim">${dur(target(d))} day</span></div>`:''}
+  <button class="cta ${stale?'stale':''}" data-a="build">${stale||!d.tasks.length?'Build my day':'Rebuild my day'}</button></div>`;
+}
+function draw(){
+  $('date').textContent=new Date(cur+'T12:00Z').toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'});
+  const v=document.body.dataset.v;
+  $('nav').innerHTML=[['now','ring','Now'],['day','day','Day'],['tasks','list','Tasks'],['gym','gym','Gym'],['week','week','Week']].map(([k,i,t])=>`<button class="${k==='day'||k==='tasks'?'sm':''}" data-a="go" data-id="${k}" aria-current="${v===k}">${ic(i)}${t}</button>`).join('');
+  drawNow();drawDay();drawTasks();drawGym();drawWeek();
+}
+/* ---------- gym ---------- */
+const PPL=[['Push',[['Bench press',4,8],['Shoulder press',3,10],['Incline dumbbell press',3,10],['Lateral raise',3,15],['Triceps pushdown',3,12]]],['Pull',[['Lat pulldown',4,10],['Barbell row',3,8],['Cable row',3,10],['Face pull',3,15],['Biceps curl',3,12]]],['Legs',[['Squat',4,8],['Romanian deadlift',3,10],['Leg press',3,12],['Leg curl',3,12],['Calf raise',4,15]]]];
+let gymEdit=false;
+const trained=d=>d?.gym&&Object.values(d.gym.sets).some(x=>x.r.some(v=>v));
+function workout(){ // today's choice, or the one after the last you trained
+  const w=S.gym.find(w=>w.id===D().gym?.w);if(w)return w;
+  const k=Object.keys(S.days).filter(k=>k<cur&&trained(S.days[k])).sort().at(-1),i=k?S.gym.findIndex(w=>w.id===S.days[k].gym.w):-1;
+  return S.gym[(i+1)%S.gym.length];
+}
+const exOf=id=>S.gym.flatMap(w=>w.ex).find(x=>x.id===id);
+const logOf=(x,make)=>{const d=D();if(make){d.gym??={w:workout().id,sets:{}};d.gym.sets[x.id]??={kg:x.kg,r:[]}}return d.gym?.sets[x.id]};
+function spark(x){
+  const v=Object.keys(S.days).sort().map(k=>S.days[k].gym?.sets[x.id]).filter(l=>l&&l.kg&&l.r.some(q=>q)).map(l=>l.kg).slice(-12);
+  if(v.length<2)return'';const lo=Math.min(...v),hi=Math.max(...v),P=v.map((q,i)=>[i/(v.length-1)*76+4,hi===lo?15:26-(q-lo)/(hi-lo)*22]),e=P.at(-1),g=v.at(-1)-v[0];
+  return`<svg class="sp" viewBox="0 0 84 30" role="img" aria-label="Weight from ${v[0]} to ${v.at(-1)} kg"><path d="M${P.join('L')}" fill="none" stroke="var(--gym)" stroke-width="2" stroke-linejoin="round"/><circle cx="${e[0]}" cy="${e[1]}" r="4" fill="var(--gym)"/></svg><small class="dim">${g>0?'+':g<0?'−':''}${Math.abs(g)} kg</small>`;
+}
+function drawGym(){
+  const G=$('gym'),d=D();
+  if(!S.gym.length){G.innerHTML=`<div class="col gym"><p class="empty">Add your training split</p><button class="cta" style="background:var(--gym)" data-a="ppl">Start with Push / Pull / Legs</button><button data-a="wadd" style="min-height:60px">Start empty</button><p class="dim" style="text-align:center">You can change everything after</p></div>`;return}
+  const w=workout(),ed=gymEdit,st=(x,f,v,t)=>`<div class="step"><button aria-label="Fewer ${t}" data-a="exn" data-id="${esc(x.id)},${f},-1">−</button><b>${v} ${t}</b><button aria-label="More ${t}" data-a="exn" data-id="${esc(x.id)},${f},1">+</button></div>`;
+  G.innerHTML=`<div class="col gym">${dow(cur)===0?'<p class="warn" style="margin:0">Gym is closed on Sunday</p>':''}
+  <div class="chips">${S.gym.map(q=>`<button data-a="wpick" data-id="${esc(q.id)}" aria-pressed="${q===w}">${esc(q.name||'Workout')}</button>`).join('')}${ed?'<button data-a="wadd" aria-label="Add workout">+</button>':''}<button data-a="gedit" aria-pressed="${ed}" style="margin-inline-start:auto">${ic(ed?'ok':'pen')}${ed?'Save':'Edit'}</button></div>
+  ${ed?`<div class="ex"><div class="split"><input class="nm" id="w-name" data-w="${esc(w.id)}" value="${esc(w.name)}" placeholder="Workout name" aria-label="Workout name" maxlength="40"><button class="round" aria-label="Delete workout" data-a="wdel" data-id="${esc(w.id)}">${ic('x')}</button></div></div>`:''}
+  <div class="list two">${w.ex.map(x=>{const l=logOf(x),r=l?.r||[];
+    return ed?`<div class="ex"><div class="split"><input class="nm" id="x-${esc(x.id)}" data-x="${esc(x.id)}" value="${esc(x.name)}" placeholder="Exercise" aria-label="Exercise name" maxlength="60"><button class="round" aria-label="Delete exercise" data-a="exdel" data-id="${esc(x.id)}">${ic('x')}</button></div>${st(x,'sets',x.sets,'sets')}${st(x,'reps',x.reps,'reps')}</div>`
+    :`<div class="ex"><div class="split"><h2>${esc(x.name||'Exercise')}</h2>${spark(x)}</div><div class="split"><span class="dim">${x.sets} × ${x.reps}</span><div class="step"><button aria-label="Less weight" data-a="exn" data-id="${esc(x.id)},kg,-2.5">−</button><input id="k-${esc(x.id)}" data-k="${esc(x.id)}" type="text" inputmode="decimal" value="${x.kg||''}" placeholder="0" aria-label="Weight in kg"><span class="dim">kg</span><button aria-label="More weight" data-a="exn" data-id="${esc(x.id)},kg,2.5">+</button></div></div>
+    <div class="sets">${Array.from({length:Math.max(x.sets,r.length)},(_,i)=>`<button class="${r[i]?'on':''}" aria-label="Set ${i+1}${r[i]?`: ${r[i]} reps done`:''}" data-a="set" data-id="${esc(x.id)},${i}">${r[i]||x.reps}</button>`).join('')}</div></div>`}).join('')}</div>
+  ${ed?'<button data-a="exadd" style="min-height:60px">+ Exercise</button>':`<p class="dim" style="text-align:center">Tap a set when done. Tap again for fewer reps.</p><button class="cta" style="background:${d.did.gym?'var(--up);color:var(--gym)':'var(--gym)'}" data-a="gymdone">${d.did.gym?'Workout done ✓':'Finish workout'}</button>`}</div>`;
+}
+
+/* ---------- week ---------- */
+let weekOff=0;
+const monday=k=>shift(k,-((dow(k)+6)%7));
+const DL=['M','T','W','T','F','S','S'],DN=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const active=d=>!!d&&(d.woke!==undefined||d.blocks.some(b=>b.done)||!!d.did.gym);
+const slept=k=>{const d=S.days[k],p=S.days[shift(k,-1)];if(d?.woke===undefined||p?.bed===undefined)return null;const n=1440+d.woke-p.bed;return n>0&&n<1080?n:null};
+// time lost on one day: work blocks that passed unticked, late wake-ups, tasks that ran over
+function losses(k){
+  const d=S.days[k],o={part:[0,0,0],late:0,missed:0,over:{},est:{}};if(!active(d))return null;
+  const end=k===cur?nowM():1440;
+  for(const b of d.blocks)if(b.c==='work'&&!b.done&&b.e<=end){o.missed+=b.e-b.s;for(let m=b.s;m<b.e;m++)o.part[m<750?0:m<1050?1:2]++}
+  if(d.woke!==undefined){o.late=Math.max(0,d.woke-wakeFor(k));if(o.late<10)o.late=0;o.part[0]+=o.late}
+  for(const t of d.tasks)if(t.over){o.over[t.type]=(o.over[t.type]||0)+t.over;o.est[t.type]=(o.est[t.type]||0)+t.est-t.over}
+  return o;
+}
+function review(ks){
+  const L=ks.map(k=>k<=cur?losses(k):null),on=L.filter(Boolean),sum=f=>on.reduce((a,o)=>a+f(o),0);
+  if(!on.length)return`<div class="card"><h2>Where time goes</h2><p class="empty">Tick blocks for a day to see your first review</p></div>`;
+  const over={},est={};for(const o of on)for(const t in o.over){over[t]=(over[t]||0)+o.over[t];est[t]=(est[t]||0)+o.est[t]}
+  const it=[['missed','Work blocks not done',sum(o=>o.missed)],['late','Woke up late',sum(o=>o.late)],['over','Tasks ran over',Object.values(over).reduce((a,b)=>a+b,0)]].sort((a,b)=>b[2]-a[2]);
+  const tot=it.reduce((a,x)=>a+x[2],0),mx=it[0][2],parts=[0,1,2].map(i=>sum(o=>o.part[i])),wp=parts.indexOf(Math.max(...parts));
+  let tip='No lost time. Keep this rhythm.';
+  if(mx){if(it[0][0]==='late')tip=`Late wake-ups cost the most. Try sleeping 30 min earlier.`;
+    else if(it[0][0]==='missed')tip=`${['Mornings','Afternoons','Evenings'][wp]} lose the most. ${['Protect the first work block.','Start the afternoon with one short task.','Move hard tasks to the morning.'][wp]}`;
+    else{const t=Object.keys(over).sort((a,b)=>over[b]-over[a])[0];tip=`${TYPES[t][0]} runs over the most. Plan about ${Math.max(5,Math.round(over[t]/Math.max(30,est[t])*20)*5)}% more time for it.`}}
+  const hm2=Math.max(60,...on.flatMap(o=>o.part));
+  return`<div class="card"><div class="split"><h2>Time lost</h2><b>${dur(tot)}</b></div><p class="tip">${tip}</p>
+  ${it.map(x=>`<div class="leak"><div class="split"><span>${x[1]}</span><span>${dur(x[2])}</span></div><div class="bar"><i style="width:${mx?x[2]/mx*100:0}%"></i></div></div>`).join('')}</div>
+  <div class="card"><h2>When it is lost</h2><div class="heat"><div></div>${DL.map(x=>`<div>${x}</div>`).join('')}${['Morning','Afternoon','Evening'].map((n,p)=>`<div role="img" aria-label="${n}">${ic(['sun','noon','eve'][p])}</div>`+L.map((o,i)=>o?`<span aria-label="${DN[i]} ${n}: ${dur(o.part[p])} lost" style="background:color-mix(in oklab,#c8405c ${Math.round(Math.sqrt(o.part[p]/hm2)*100)}%,var(--up))">${o.part[p]?dur(o.part[p]):''}</span>`:'<span class="no">·</span>').join('')).join('')}</div><p class="dim" style="margin-top:10px">Missed work and late wake-ups</p></div>`;
+}
+function drawWeek(){
+  const mo=shift(monday(cur),weekOff*7),ks=DL.map((_,i)=>shift(mo,i)),ds=ks.map(k=>k<=cur?S.days[k]:undefined);
+  const f=k=>new Date(k+'T12:00Z').toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC'});
+  const work=ds.map(d=>active(d)?credited(d):null),sl=ks.map(k=>k<=cur?slept(k):null),avg=a=>{a=a.filter(x=>x!==null);return a.length?dur(Math.round(a.reduce((p,q)=>p+q,0)/a.length)):'–'};
+  const cols=(v,max,goal,c,t)=>`<div class="cols ${c}">${ks.map((k,i)=>`<button ${k>cur?'disabled':''} data-a="dsheet" data-id="${k}" title="${v[i]===null?'No data':dur(v[i])}" aria-label="${DN[i]} ${t}: ${v[i]===null?'no data':dur(v[i])}"><span class="pl"><u style="bottom:${goal(i)/max*100}%"></u>${v[i]===null?(k<=cur?'<em>·</em>':''):`<i style="height:${Math.min(100,v[i]/max*100)}%"></i>`}</span><span class="${k===cur?'td':''}">${DL[i]}</span></button>`).join('')}</div>`;
+  const mk=(weekOff?ks[6]:cur).slice(0,7),vids=Object.keys(S.days).filter(k=>k.startsWith(mk)).reduce((a,k)=>a+(S.days[k].videos||0),0);
+  const dim=new Date(Date.UTC(+mk.slice(0,4),+mk.slice(5),0)).getUTCDate(),due=mk===cur.slice(0,7)?Math.floor(6*cur.slice(8)/dim):6,gap=due-vids;
+  const g=ds.filter(d=>d?.did.gym).length;
+  $('week').innerHTML=`<div class="col"><div class="split" style="align-items:center"><button class="round" aria-label="Previous week" data-a="wk" data-id="-1">${ic('left')}</button><h2 style="font-size:20px">${weekOff?`${f(ks[0])} – ${f(ks[6])}`:'This week'}</h2><button class="round" aria-label="Next week" data-a="wk" data-id="1" ${weekOff>=0?'disabled style="opacity:.3"':''}>${ic('right')}</button></div>
+  <div class="two">
+  <div class="card"><div class="split"><h2>Work</h2><b>${dur(work.reduce((a,b)=>a+(b||0),0))}</b></div>${cols(work,720,i=>ds[i]?target(ds[i]):480,'work','work')}</div>
+  <div class="card"><div class="split"><h2>Sleep, average</h2><b>${avg(sl)}</b></div>${cols(sl,600,()=>420,'sleep','sleep')}</div>
+  <div class="card"><div class="split"><h2>Gym</h2><b>${g} / 6</b></div><div class="cols gym">${ks.map((k,i)=>`<button ${k>cur?'disabled':''} data-a="dsheet" data-id="${k}" aria-label="${DN[i]} gym: ${i===6?'closed':ds[i]?.did.gym?'done':'not done'}">${i===6?'<span class="dot" style="border-color:transparent">–</span>':`<span class="dot ${ds[i]?.did.gym?'on':''}">${ds[i]?.did.gym?ic('ok'):''}</span>`}<span class="${k===cur?'td':''}">${DL[i]}</span></button>`).join('')}</div></div>
+  <div class="card"><div class="split"><h2>Videos, ${new Date(mk+'-15T12:00Z').toLocaleDateString('en-GB',{month:'long',timeZone:'UTC'})}</h2><b>${vids} / 6</b></div><div class="vids">${Array.from({length:Math.max(6,vids)},(_,i)=>`<span class="${i<vids?'on':''}">${ic('play')}</span>`).join('')}</div>
+  ${weekOff?'':`<div class="acts"><button style="background:var(--work);color:#17141d" data-a="vid" data-id="1">+ Video finished</button>${D().videos?'<button style="flex:none;width:60px" aria-label="Remove one video" data-a="vid" data-id="-1">−</button>':''}</div>`}<p class="dim" style="margin-top:10px">${vids>=6?'Goal reached':mk!==cur.slice(0,7)?`${6-vids} short of the goal`:gap>0?`${gap} behind pace`:'On pace'}</p></div>
+  ${review(ks)}</div></div>`;
+}
+function daySheet(k){
+  const d=S.days[k],p=S.days[shift(k,-1)],s=slept(k),i=(dow(k)+6)%7;
+  open(`${head(DN[i]+' '+ +k.slice(8))}<div class="g"><div class="row work" style="background:var(--bg)"><span class="ic">${ic('work')}</span><div>Work</div><b>${d&&active(d)?dur(credited(d)):'–'}</b></div>
+  <div class="row sleep" style="background:var(--bg)"><span class="ic">${ic('sleep')}</span><div>Sleep</div><b>${s===null?'–':dur(s)}</b></div>
+  <label class="f">Went to sleep<input type="time" id="d-bed" data-d="${k}" value="${p?.bed===undefined?'':hm(p.bed)}"></label>
+  <label class="f">Woke up<input type="time" id="d-woke" data-d="${k}" value="${d?.woke===undefined?'':hm(d.woke)}"></label>
+  ${i===6?'':`<label class="f">Gym<button data-a="dgym" data-id="${k}" style="${d?.did.gym?'background:var(--gym);color:#17141d':''}">${d?.did.gym?'Done':'Not done'}</button></label>`}
+  <div class="f split" style="align-items:center"><span>Videos finished</span><div class="step"><button aria-label="Fewer videos" data-a="dvid" data-id="${k},-1">−</button><b>${d?.videos||0}</b><button aria-label="More videos" data-a="dvid" data-id="${k},1">+</button></div></div></div>`);
+}
+const dayRec=k=>S.days[k]??={wake:S.set.wake,up:false,deadline:false,did:{},skip:{},miss:[],tasks:[],blocks:[]};
+const toLine=()=>document.querySelector('.b.now')?.scrollIntoView({block:'center'});
+let tt;
+function toast(msg,u){const t=$('toast');t.innerHTML=`<span>${esc(msg)}</span>${u?'<button data-a="undo">Undo</button>':''}`;t.style.display='flex';clearTimeout(tt);tt=setTimeout(()=>t.style.display='none',6000)}
+
+/* ---------- time zone check ---------- */
+function zone(){
+  const d=new Date(),want=offset(d),dev=-d.getTimezoneOffset();
+  return{ok:want===dev,diff:dev-want,name:want?'GMT+1':'GMT+0'};
+}
+function zoneWarn(){const z=zone();return z.ok?'':`<p class="warn">This device's clock is ${dur(Math.abs(z.diff))} ${z.diff>0?'ahead of':'behind'} Morocco (${z.name}). The planner uses Morocco time.</p>`}
+
+/* ---------- sheets ---------- */
+const head=(t,i='')=>`<div class="hd">${i}<h2>${esc(t)}</h2><button class="round" data-a="close" aria-label="Close">${ic('x')}</button></div>`;
+const open=h=>{const d=$('dlg');d.innerHTML=h;if(!d.open)d.showModal()};
+function blockSheet(b){
+  const m=nowM(),B=(a,t,x='')=>`<button data-a="${a}" data-id="${esc(b.id)}" ${x}>${t}</button>`;
+  open(`<div class="${b.c}">${head(label(b),`<span class="ic">${icon(b)}</span>`)}<p class="big">${hm(b.s)} – ${hm(b.e)}</p><p class="dim" style="margin-bottom:14px">${dur(b.e-b.s)}</p><div class="g">
+  ${tickable(b)&&b.s<=m?B('tick',b.done?'Not done':'Mark done','class="cta" style="background:var(--c)"'):''}
+  ${b.t&&b.e<=m&&!b.done?B('still','Still on it (+30 min)'):''}${b.t&&b.s>m?B('start','Start now'):''}
+  ${['gym','food'].includes(b.c)&&!b.done&&b.e>m?B('skip','Skip today'):''}</div></div>`);
+}
+function settings(){
+  const T=prayers(cur),z=zone(),s=S.set,framed=self!==top;
+  open(`${head('Settings')}<div class="g">
+  <div class="split"><span class="big" id="clock">${hm(nowM())}</span><span style="color:var(${z.ok?'--pray':'--bad'})">Morocco, ${z.name}${z.ok?' ✓':''}</span></div>${zoneWarn()}
+  <div class="seg" style="background:var(--bg);grid-template-columns:repeat(3,1fr)">${[['','Auto'],['0','GMT+0'],['60','GMT+1']].map(([v,t])=>`<button data-a="tz" data-id="${v}" aria-pressed="${String(s.tz??'')===v}">${t}</button>`).join('')}</div><hr>
+  ${PR.map(p=>`<div class="pr"><span>${p==='dhuhr'&&T.friday?"Jumu'ah":PN[p]}</span><small>${s.adj[p]?(s.adj[p]>0?'+':'−')+Math.abs(s.adj[p]):''}</small><button aria-label="${PN[p]} earlier" data-a="adj-" data-id="${p}">−</button><b>${hm(T[p])}</b><button aria-label="${PN[p]} later" data-a="adj+" data-id="${p}">+</button></div>`).join('')}
+  <label class="f">Friday Jumu'ah<input type="time" id="jumua" value="${esc(s.jumua)}"></label><p class="dim">Empty = same time as Dhuhr</p><hr>
+  <label class="f">Wake up<input type="time" id="wake" value="${hm(s.wake)}"></label>
+  <label class="f">Earlier for Fajr in summer<button data-a="early" aria-pressed="${s.early}" style="${s.early?'background:var(--pray);color:#17141d':''}">${s.early?'On':'Off'}</button></label>
+  <label class="f">Sleep<input type="time" id="bed" value="${hm(Math.min(bedTime(),1439))}"></label><p class="dim">Sleep is kept at 7h or more</p><hr>
+  <h2>Backup</h2><div class="acts">${framed?'':'<button data-a="export">Save file</button>'}<button data-a="copy">Copy</button></div>
+  <label class="f">Restore file<input type="file" id="file" accept=".json,application/json" style="max-width:200px"></label>
+  <textarea id="paste" aria-label="Paste a backup" placeholder="Or paste a backup here"></textarea><button data-a="paste">Restore pasted backup</button></div>`);
+}
+function restore(txt){
+  let n;try{n=clean(JSON.parse(txt))}catch{return toast('That is not a planner backup')}
+  $('dlg').close();change(()=>{S=n;cur='';ensureDay()},'Backup restored');
+}
+
+/* ---------- actions ---------- */
+const block=id=>D().blocks.find(b=>b.id===id),task=id=>D().tasks.find(t=>t.id===id);
+const pick=id=>{const d=D();d.gym={w:id,sets:d.gym?.sets||{}}};
+const edit=fn=>{fn();stale=true;save();drawTasks()};
+const ACT={
+  go(v){document.body.dataset.v=v;draw();if(v==='day')toLine()},
+  tick(id){const b=block(id);if(!b||b.s>nowM())return;change(()=>{b.done=!b.done;if(b.c!=='work'){if(b.done)D().did[kindKey(b)]=true;else delete D().did[kindKey(b)]}});$('dlg').close()},
+  woke(){change(()=>replan({woke:true}),'Day starts now')},
+  rebuild(){change(()=>replan(),'Rest of the day rebuilt')},
+  build(){change(()=>replan());ACT.go('day');toast(D().miss[0]||'Your day is ready',true)},
+  more(){const b=at(nowM());change(()=>{
+    if(b.t){const t=task(b.t);if(t){t.est+=15;t.over=(t.over||0)+15;t.fin=false}replan({first:b.t})}
+    else{const T=prayers(cur),lim=Math.min(...PR.map(p=>T[p]).filter(x=>x>=b.e),bedTime()),e=Math.max(b.e,Math.min(b.e+15,lim));
+b.e=e;replan({hold:true})}
+  },'+15 min, rest of the day moved')},
+  still(id){const b=block(id),t=task(b?.t);if(!t)return;$('dlg').close();change(()=>{
+    const m=nowM(),d=D();b.done=true;
+    // time since then really went to this task, except prayers and anything ticked
+    for(const x of d.blocks)if(x.s>=b.e&&x.s<m&&!x.done&&x.c!=='pray'){if(x.e>m){const r={...x,id:uid(),s:m};x.e=m;d.blocks.splice(d.blocks.indexOf(x)+1,0,r)}x.c='work';x.k='work';x.t=t.id;x.done=true;if(x.e>=m)break}
+    t.fin=false;const was=t.est;t.est=Math.max(was,credited(d,t.id)+30);t.over=(t.over||0)+t.est-was;replan({first:t.id});
+  },'Extended, rest of the day moved')},
+  start(id){const b=block(id);$('dlg').close();change(()=>replan({first:b.t}),'Started')},
+  skip(id){const b=block(id);$('dlg').close();change(()=>{D().skip[b.k]=true;replan()},'Skipped')},
+  block(id){const b=block(id);if(b)blockSheet(b)},
+  add(k){const t=TYPES[k];edit(()=>D().tasks.push({id:uid(),type:k,name:'',est:t[1],hard:t[2],fin:false}))},
+  less(id){edit(()=>{const t=task(id);t.est=Math.max(30,t.est-30)})},plus(id){edit(()=>{const t=task(id);t.est=Math.min(720,t.est+30)})},
+  hard(id){edit(()=>{const t=task(id);t.hard=t.hard%3+1})},
+  del(id){change(()=>{D().tasks=D().tasks.filter(t=>t.id!==id);stale=true},'Deleted')},
+  fin(id){change(()=>{const t=task(id);t.fin=!t.fin;replan()},task(id).fin?'Reopened':'Finished')},
+  dl(v){edit(()=>D().deadline=v==='1')},
+  undo(){if(!undo)return;S=clean(JSON.parse(undo));undo=null;cur='';ensureDay();save();draw();$('toast').style.display='none'},
+  night(){const k=bedKey();if(k)change(()=>{const m=nowM();S.days[k].bed=m<180?1440+m:m},'Good night')},
+  early(){S.set.early=!S.set.early;reWake();replan();draw();const y=$('dlg').scrollTop;settings();$('dlg').scrollTop=y},
+  ppl(){change(()=>{S.gym=PPL.map(([name,ex])=>({id:uid(),name,ex:ex.map(([name,sets,reps])=>({id:uid(),name,sets,reps,kg:0}))}))},'Ready. Set your weights')},
+  wadd(){change(()=>{const w={id:uid(),name:'',ex:[]};S.gym.push(w);pick(w.id);gymEdit=true});$('w-name').focus()},
+  wpick(id){change(()=>pick(id))},
+  wdel(id){change(()=>{S.gym=S.gym.filter(w=>w.id!==id);if(!S.gym.length)gymEdit=false},'Workout deleted')},
+  gedit(){gymEdit=!gymEdit;drawGym()},
+  exadd(){const x={id:uid(),name:'',sets:3,reps:10,kg:0};change(()=>workout().ex.push(x));$('x-'+x.id).focus()},
+  exdel(id){change(()=>{for(const w of S.gym)w.ex=w.ex.filter(x=>x.id!==id)},'Exercise deleted')},
+  exn(a){const[id,f,n]=a.split(','),x=exOf(id),lim={sets:[1,10],reps:[1,100],kg:[0,999]}[f];x[f]=Math.min(lim[1],Math.max(lim[0],x[f]+ +n));if(f==='kg'){const l=logOf(x);if(l)l.kg=x.kg}save();drawGym()},
+  set(a){const[id,i]=a.split(','),x=exOf(id),l=logOf(x,true);l.kg=x.kg;while(l.r.length<=i)l.r.push(null);const v=l.r[i];
+    l.r[i]=!v?x.reps:v>1&&v>x.reps-4&&v<=x.reps?v-1:null;if(l.r[i]===x.reps-4)l.r[i]=null;save();drawGym()},
+  gymdone(){const d=D(),on=!d.did.gym;change(()=>{const m=nowM(),b=d.blocks.findLast(b=>b.c==='gym'&&b.s<=m);
+    if(on){d.did.gym=true;if(b)b.done=true;else replan()}else{delete d.did.gym;for(const q of d.blocks)if(q.c==='gym')q.done=false}},on?'Strong work':'')},
+  wk(n){weekOff=Math.min(0,weekOff+ +n);drawWeek()},
+  vid(n){change(()=>{D().videos=Math.max(0,(D().videos||0)+ +n)},+n>0?'Video finished':'')},
+  dsheet(k){daySheet(k)},
+  dgym(k){change(()=>{const d=dayRec(k),on=!d.did.gym;if(on)d.did.gym=true;else delete d.did.gym;const b=d.blocks.findLast(b=>b.c==='gym'&&(k!==cur||b.s<=nowM()));if(b)b.done=on});daySheet(k)},
+  dvid(a){const[k,n]=a.split(',');change(()=>{const d=dayRec(k);d.videos=Math.max(0,(d.videos||0)+ +n)});daySheet(k)},
+  settings,close(){$('dlg').close()},
+  tz(v){S.set.tz=v===''?null:+v;cur='';ensureDay();replan();draw();settings()},
+  'adj-'(p){ACT.adj(p,-1)},'adj+'(p){ACT.adj(p,1)},
+  adj(p,n){S.set.adj[p]=Math.max(-90,Math.min(90,S.set.adj[p]+n));if(p==='dhuhr'&&S.set.jumua&&prayers(cur).friday){S.set.adj[p]-=n;S.set.jumua=hm(toM(S.set.jumua)+n)}replan();draw();const y=$('dlg').scrollTop;settings();$('dlg').scrollTop=y},
+  async copy(){try{await navigator.clipboard.writeText(JSON.stringify(S));toast2('Copied')}catch{$('paste').value=JSON.stringify(S);$('paste').select();toast2('Select and copy the text')}},
+  async export(){const f=new File([JSON.stringify(S)],`planner-${cur}.json`,{type:'application/json'});
+    if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]})}catch{}return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9e3)},
+  paste(){restore($('paste').value)}
+};
+function toast2(m){const b=document.querySelector('[data-a=copy]');if(b)b.textContent=m}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)ACT[b.dataset.a](b.dataset.id);else if(e.target===$('dlg'))$('dlg').close()});
+document.addEventListener('input',e=>{const t=e.target,{n,w,x}=t.dataset;if(n)task(n).name=t.value;else if(w)S.gym.find(q=>q.id===w).name=t.value;else if(x)exOf(x).name=t.value;else return;save()});
+document.addEventListener('change',e=>{const i=e.target;
+  if(i.dataset.n){drawNow();drawDay()}
+  if(i.dataset.k){const x=exOf(i.dataset.k),v=parseFloat(i.value.replace(',','.'));x.kg=Number.isFinite(v)?Math.min(999,Math.max(0,Math.round(v*100)/100)):0;const l=logOf(x);if(l)l.kg=x.kg;save();i.value=x.kg||''}
+  if(i.dataset.d){const k=i.dataset.d,v=i.value?toM(i.value):undefined;change(()=>{if(i.id==='d-bed')dayRec(shift(k,-1)).bed=v===undefined?v:v<720?v+1440:v;else dayRec(k).woke=v});daySheet(k)}
+  if(i.id==='file'&&i.files[0])i.files[0].text().then(restore);
+  if(['jumua','wake','bed'].includes(i.id)){
+    if(i.id==='jumua')S.set.jumua=i.value;else if(!i.value)return settings();
+    else{let v=toM(i.value);if(i.id==='bed'){if(v<720)v=1440;S.set.bed=Math.max(1080,v)}else{S.set.wake=Math.max(180,Math.min(720,v));reWake()}}
+    replan();draw();const y=$('dlg').scrollTop;settings();$('dlg').scrollTop=y}
+});
+
+/* ---------- start ---------- */
+load();ensureDay();draw();
+if(matchMedia('(min-width:1000px)').matches)toLine();
+function beat(){if(ensureDay())return draw();const b=tickClock();if(b.id!==shown){drawNow();drawDay()}}
+setInterval(beat,1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){beat();drawNow();drawDay()}});
+navigator.storage?.persist?.().catch(()=>{});
+if(self===top&&'serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>

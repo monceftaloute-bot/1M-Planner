@@ -1,0 +1,5 @@
+node_modules/
+tests/out/
+*.zip
+.env*
+.DS_Store
